@@ -4,34 +4,107 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Oil Desk</title>
+<link rel="stylesheet" href="design-system/tokens/colors.css">
+<link rel="stylesheet" href="design-system/tokens/typography.css">
+<link rel="stylesheet" href="design-system/tokens/spacing.css">
+<link rel="stylesheet" href="design-system/tokens/base.css">
 <style>
-  body { font-family: system-ui, sans-serif; margin: 0; padding: 1rem; max-width: 68ch; margin-inline: auto; }
-  .item { padding: 0.75rem 0; border-bottom: 1px solid #ddd; }
-  .item__headline { margin: 0; font-size: 1.0625rem; font-weight: 600; }
-  .item__headline a { color: inherit; }
-  .item__meta { margin: 0.25rem 0 0; font-size: 0.8125rem; color: #666; display: flex; gap: 0.5rem; }
-  .item__source { font-weight: 500; }
-  .item__summary { margin: 0.5rem 0 0; color: #555; font-size: 0.9375rem; }
-  .day-heading { margin: 1.5rem 0 0.5rem; font-size: 0.8125rem; font-weight: 600; text-transform: uppercase; color: #777; }
-  #feed-errors { font-size: 0.8125rem; color: #a33; margin-bottom: 1rem; }
+  .feed {
+    max-width: var(--measure-summary);
+    margin: 0 auto;
+    padding: var(--space-4);
+  }
+
+  .item {
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .item__headline {
+    margin: 0;
+    font-size: var(--size-headline);
+    font-weight: 600;
+    line-height: var(--lh-headline);
+    max-width: var(--measure-headline);
+    text-wrap: balance;
+  }
+
+  .item__headline a { color: inherit; text-decoration: none; }
+  .item__headline a:hover { text-decoration: underline; }
+  .item__headline a:visited { color: var(--visited); }
+
+  .item.is-read .item__headline a { color: var(--muted); font-weight: 400; }
+  .item.is-read .item__summary { display: none; }
+
+  .item__meta {
+    margin-top: var(--space-1);
+    font-size: var(--size-meta);
+    color: var(--faint);
+    display: flex;
+    gap: var(--space-2);
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+
+  .item__source { color: var(--muted); font-weight: 500; }
+
+  .item__summary {
+    margin: var(--space-2) 0 0;
+    color: var(--muted);
+    max-width: var(--measure-summary);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .day-heading {
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    margin: var(--space-5) 0 var(--space-2);
+    padding: var(--space-2) 0;
+    font-size: var(--size-meta);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--faint);
+  }
+
+  .feed-status {
+    margin: 0 0 var(--space-3);
+    font-size: var(--size-meta);
+    color: var(--faint);
+  }
+
+  .empty-state {
+    color: var(--muted);
+    padding: var(--space-4) 0;
+  }
 </style>
 </head>
 <body>
-<div id="feed-errors"></div>
 <main class="feed" id="feed"></main>
 
 <script src="feeds.js"></script>
 <script>
 (function () {
+  const READ_KEY = 'oildesk-read';
   const data = window.FEED_DATA || { fetchedAt: null, feeds: [], items: [] };
 
-  const failed = data.feeds.filter((f) => !f.ok);
-  if (failed.length) {
-    const errEl = document.getElementById('feed-errors');
-    errEl.textContent =
-      failed.length + ' of ' + data.feeds.length + ' feeds failed: ' +
-      failed.map((f) => f.name).join(', ');
+  function loadRead() {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(READ_KEY) || '[]'));
+    } catch (e) {
+      return new Set();
+    }
   }
+
+  function saveRead(readSet) {
+    localStorage.setItem(READ_KEY, JSON.stringify([...readSet]));
+  }
+
+  const readItems = loadRead();
 
   function dayLabel(iso) {
     const d = new Date(iso);
@@ -44,6 +117,25 @@
   }
 
   const feedEl = document.getElementById('feed');
+
+  const failed = data.feeds.filter((f) => !f.ok);
+  if (failed.length) {
+    const statusEl = document.createElement('p');
+    statusEl.className = 'feed-status';
+    statusEl.textContent =
+      failed.length + ' of ' + data.feeds.length + ' feeds failed — ' +
+      failed.map((f) => f.name).join(', ');
+    feedEl.appendChild(statusEl);
+  }
+
+  if (data.items.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'empty-state';
+    empty.textContent = 'No items.';
+    feedEl.appendChild(empty);
+    return;
+  }
+
   let lastDay = null;
 
   for (const item of data.items) {
@@ -56,8 +148,10 @@
       lastDay = label;
     }
 
+    const isRead = readItems.has(item.link);
+
     const article = document.createElement('article');
-    article.className = 'item';
+    article.className = 'item' + (isRead ? ' is-read' : '');
 
     const h3 = document.createElement('h3');
     h3.className = 'item__headline';
@@ -66,6 +160,12 @@
     a.target = '_blank';
     a.rel = 'noopener';
     a.textContent = item.title;
+    a.addEventListener('click', () => {
+      if (readItems.has(item.link)) return;
+      readItems.add(item.link);
+      saveRead(readItems);
+      article.classList.add('is-read');
+    });
     h3.appendChild(a);
     article.appendChild(h3);
 

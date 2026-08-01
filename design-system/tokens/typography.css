@@ -1,0 +1,12 @@
+:root{
+  --font-ui:system-ui,-apple-system,"Segoe UI",Roboto,Cantarell,"Helvetica Neue",Arial,sans-serif;
+  --size-headline:1.0625rem;
+  --size-body:0.9375rem;
+  --size-meta:0.8125rem;
+  --weight-regular:400;
+  --weight-semibold:600;
+  --lh-headline:1.35; /* @kind other */
+  --lh-body:1.55; /* @kind other */
+  --measure-headline:62ch;
+  --measure-summary:68ch;
+}

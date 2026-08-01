@@ -1,0 +1,55 @@
+<!-- @dsCard group="Oil Desk" viewport="700x600" name="Reader" subtitle="Full interactive reader — click a headline to mark it read" -->
+<!doctype html><html><head><meta charset="utf-8"><title>Oil Desk</title>
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>body{padding:0} .feed{max-width:68ch;margin:0 auto;padding:1rem}</style>
+</head><body><div id="root"></div>
+<script type="text/babel">
+const { FeedItem, DayHeading, FeedStatusLine, EmptyState } = window.OilDeskDesignSystem_57352c;
+
+const DATA = [
+  {id:'1',day:'Today',headline:'OPEC+ signals output hold through Q3 amid demand uncertainty',source:'Rigzone',timestamp:'2h ago',summary:'Ministers cited demand uncertainty as the primary driver behind extending the current production hold into the next quarter.'},
+  {id:'2',day:'Today',headline:'Natural gas storage build beats estimates for third straight week',source:'Natural Gas Intel',timestamp:'4h ago',summary:'Analysts point to mild weather across major consuming regions as the main driver of the larger-than-expected injection.'},
+  {id:'3',day:'Today',headline:'FT: European refiners cut runs as margins compress',source:'FT Energy',timestamp:'6h ago',summary:'Weaker diesel cracks have pushed several plants toward scheduled maintenance ahead of typical seasonal timing.'},
+  {id:'4',day:'Today',headline:'"Oil prices" — Google News keyword digest',source:'Google News',timestamp:'7h ago',summary:'Aggregated coverage spanning wire services and regional outlets on today\u2019s benchmark price moves.'},
+  {id:'5',day:'Yesterday',headline:'EIA: crude stocks fall as refinery utilization climbs',source:'EIA Today in Energy',timestamp:'1d ago',summary:'Refinery runs rose to the highest level since early spring, drawing down commercial inventories for a second week.'},
+  {id:'6',day:'Yesterday',headline:'Offshore Energy: new North Sea field reaches first oil',source:'Offshore Energy',timestamp:'1d ago',summary:'The field is expected to reach plateau production within six months, according to the operator\u2019s statement.'},
+  {id:'7',day:'Yesterday',headline:'OilPrice.com: shale producers signal capital discipline for 2027',source:'OilPrice.com',timestamp:'1d ago',summary:'Executives on recent earnings calls reiterated plans to hold output roughly flat rather than chase growth.'},
+];
+
+function App(){
+  const [read,setRead] = React.useState(()=>{
+    try{return JSON.parse(localStorage.getItem('oildesk-read')||'[]')}catch(e){return []}
+  });
+  const [showEmpty,setShowEmpty] = React.useState(false);
+  React.useEffect(()=>{localStorage.setItem('oildesk-read',JSON.stringify(read))},[read]);
+  const markRead = (id) => setRead(r => r.includes(id)?r:[...r,id]);
+  const days = [...new Set(DATA.map(d=>d.day))];
+  const items = showEmpty ? [] : DATA;
+  return (
+    <main className="feed">
+      <FeedStatusLine failedCount={1} totalCount={8} failedSources={['Reuters']} />
+      {items.length===0 ? <EmptyState>No unread items.</EmptyState> : days.map(day => (
+        <React.Fragment key={day}>
+          <DayHeading>{day}</DayHeading>
+          {items.filter(d=>d.day===day).map(d => (
+            <FeedItem key={d.id} href="#" headline={d.headline} source={d.source} timestamp={d.timestamp}
+              summary={d.summary} read={read.includes(d.id)}
+              onClick={(e)=>{e.preventDefault();markRead(d.id)}} />
+          ))}
+        </React.Fragment>
+      ))}
+      <div style={{marginTop:'1.5rem',display:'flex',gap:'0.5rem'}}>
+        <button onClick={()=>setShowEmpty(s=>!s)} style={{font:'inherit',fontSize:'0.8125rem',color:'var(--muted)',background:'none',border:'1px solid var(--border)',borderRadius:0,padding:'4px 8px',cursor:'pointer'}}>
+          {showEmpty ? 'Show items' : 'Preview empty state'}
+        </button>
+      </div>
+    </main>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body></html>
