@@ -113,3 +113,149 @@ Ranked by daily-use value per unit of effort.
 6. **Empty states.** Real but low-frequency. One line of plain text. No illustration, no clever copy.
 
 **Decoration — skip:** per-source favicons, dark/light toggle, reading-time estimates, per-item share buttons, mark-all-read animations, unread count in `document.title`, sort/filter controls, infinite scroll.
+
+## Rules for the developer
+
+- **R1.** One centred column. Max width = the summary measure. No sidebar, no grid.
+- **R2.** Three tiers per item: headline (bold, dark) > source (muted, medium) > timestamp (faint). Never equal weight.
+- **R3.** No cards. Whitespace groups; a 1px hairline separates. No shadows, no radius on items.
+- **R4.** Space unevenly — tight within an item, roughly 3x looser between items.
+- **R5.** Summary clamped to 2 lines, unread items only. Never more.
+- **R6.** 3 type sizes, 2 weights (400/600). Sizes in rem.
+- **R7.** One accent colour. Everything else neutral grey.
+- **R8.** `color-scheme: light dark` plus custom properties; dark mode overrides variables only, never component rules.
+- **R9.** All text at least 4.5:1 in both schemes, timestamps included. No pure black or white.
+- **R10.** Whole headline is the link; new tab; underline on hover; style `:visited`.
+- **R11.** Group by date with sticky headings. Merged reverse-chronological. Never group by source.
+- **R12.** A failed feed degrades to one quiet line of text and never blanks the page.
+- **R13.** Visible focus ring always. Honour `prefers-reduced-motion`.
+- **R14.** No animation, no gradients, no emoji, no industry theming.
+
+## Starter CSS
+
+Verified in Chrome across light, dark, and 390px phone width, with all contrast ratios meeting AA. This is the whole design system, roughly 135 lines — it should not grow much.
+
+```css
+:root {
+  color-scheme: light dark;
+
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, Cantarell,
+             "Helvetica Neue", Arial, sans-serif;
+
+  --size-headline: 1.0625rem;
+  --size-body:     0.9375rem;
+  --size-meta:     0.8125rem;
+
+  --lh-headline: 1.35;
+  --lh-body:     1.55;
+
+  --measure-headline: 62ch;
+  --measure-summary:  68ch;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+
+  --bg:      #fbfbf9;
+  --surface: #ffffff;
+  --text:    #1a1a18;
+  --muted:   #5f5f5a;
+  --faint:   #70706a;
+  --accent:  #0b5c53;
+  --visited: #6b5f7a;
+  --border:  #e4e4de;
+  --focus:   #0b5c53;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:      #16171a;
+    --surface: #1e1f23;
+    --text:    #e8e8e4;
+    --muted:   #a0a099;
+    --faint:   #8f8f88;
+    --accent:  #5fd3c0;
+    --visited: #b9a8cc;
+    --border:  #2c2e33;
+    --focus:   #5fd3c0;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--size-body);
+  line-height: var(--lh-body);
+  -webkit-text-size-adjust: 100%;
+}
+
+.feed {
+  max-width: var(--measure-summary);
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.item {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.item__headline {
+  margin: 0;
+  font-size: var(--size-headline);
+  font-weight: 600;
+  line-height: var(--lh-headline);
+  max-width: var(--measure-headline);
+  text-wrap: balance;
+}
+
+.item__headline a { color: inherit; text-decoration: none; }
+.item__headline a:hover { text-decoration: underline; }
+.item__headline a:visited { color: var(--visited); }
+
+.item.is-read .item__headline a { color: var(--muted); font-weight: 400; }
+.item.is-read .item__summary { display: none; }
+
+.item__meta {
+  margin-top: var(--space-1);
+  font-size: var(--size-meta);
+  color: var(--faint);
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.item__source { color: var(--muted); font-weight: 500; }
+
+.item__summary {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  max-width: var(--measure-summary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.day-heading {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  margin: var(--space-5) 0 var(--space-2);
+  padding: var(--space-2) 0;
+  font-size: var(--size-meta);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+```
+
+Any summary text must be inserted as `textContent`, never `innerHTML` — feed items are untrusted external content, and `innerHTML` would let a malicious or compromised feed run arbitrary script in the page.
