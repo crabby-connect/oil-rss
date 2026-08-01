@@ -53,6 +53,32 @@ function stripHtml(text) {
   return result.trim();
 }
 
+// Normalise for comparison only: lowercase, strip a trailing " - Source Name"
+// suffix (Google News appends the outlet name this way), drop punctuation,
+// collapse whitespace. Not used for display - only to detect redundancy.
+function normalizeForComparison(text) {
+  return text
+    .toLowerCase()
+    .replace(/\s+-\s+[^-]+$/, '')
+    .replace(/[^\p{L}\p{N}\s]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// Some feeds (Google News chief among them) put the headline back into the
+// description verbatim or as a truncated prefix of it - a summary that adds
+// nothing to a scan and burns the 2-line clamp for no benefit. Drop those,
+// keeping only summaries that carry information beyond the title. General
+// rule, not feed-specific: any source that does this gets the same treatment.
+function dropIfRedundant(title, summary) {
+  if (!summary) return summary;
+  const t = normalizeForComparison(title);
+  const s = normalizeForComparison(summary);
+  if (!s) return '';
+  if (s === t || t.startsWith(s) || s.startsWith(t)) return '';
+  return summary;
+}
+
 function tagContent(block, tag) {
   const match = block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i'));
   return match ? match[1].trim() : '';
@@ -76,7 +102,7 @@ function parseRss(xml, sourceName) {
     const title = stripHtml(tagContent(block, 'title'));
     const link = stripHtml(tagContent(block, 'link'));
     const rawDesc = tagContent(block, 'description') || tagContent(block, 'content:encoded');
-    const summary = stripHtml(rawDesc);
+    const summary = dropIfRedundant(title, stripHtml(rawDesc));
     const dateRaw = tagContent(block, 'pubDate') || tagContent(block, 'dc:date');
     const date = parseDate(dateRaw);
     if (!title || !link) continue;
@@ -99,7 +125,7 @@ function parseAtom(xml, sourceName) {
     let link = attrContent(block, 'link', 'href');
     if (!link) link = stripHtml(tagContent(block, 'link'));
     const rawDesc = tagContent(block, 'summary') || tagContent(block, 'content');
-    const summary = stripHtml(rawDesc);
+    const summary = dropIfRedundant(title, stripHtml(rawDesc));
     const dateRaw = tagContent(block, 'updated') || tagContent(block, 'published');
     const date = parseDate(dateRaw);
     if (!title || !link) continue;
