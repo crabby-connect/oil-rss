@@ -22,7 +22,20 @@ function decodeEntities(text) {
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#0?39;/g, "'")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, code) => String.fromCodePoint(parseInt(code, 16)))
     .replace(/&amp;/g, '&');
+}
+
+// WordPress feeds (e.g. Offshore Energy) truncate the excerpt mid-sentence with an
+// ellipsis and append a "The post ... appeared first on X" boilerplate trailer -
+// both waste the summary's 2-line clamp with non-content text.
+function stripWordpressBoilerplate(text) {
+  return text.replace(/\s*The post .*? appeared first on .*?\.?\s*$/i, '');
+}
+
+function trimTruncationMarkers(text) {
+  return text.replace(/^[\s]*(\[…\]|\[\.\.\.\])[\s]*/, '').replace(/[\s]*(\[…\]|\[\.\.\.\])[\s]*$/, '');
 }
 
 function stripHtml(text) {
@@ -34,7 +47,10 @@ function stripHtml(text) {
   result = decodeEntities(result);
   result = result.replace(/<[^>]*>/g, ' ');
   result = decodeEntities(result);
-  return result.replace(/\s+/g, ' ').trim();
+  result = stripWordpressBoilerplate(result);
+  result = result.replace(/\s+/g, ' ').trim();
+  result = trimTruncationMarkers(result);
+  return result.trim();
 }
 
 function tagContent(block, tag) {
