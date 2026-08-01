@@ -256,6 +256,34 @@ body {
   letter-spacing: 0.06em;
   color: var(--faint);
 }
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 ```
 
-Any summary text must be inserted as `textContent`, never `innerHTML` — feed items are untrusted external content, and `innerHTML` would let a malicious or compromised feed run arbitrary script in the page.
+Expected markup shape:
+
+```html
+<main class="feed">
+  <h2 class="day-heading">Today</h2>
+  <article class="item">
+    <h3 class="item__headline"><a href="..." target="_blank" rel="noopener">Headline</a></h3>
+    <p class="item__meta"><span class="item__source">Reuters</span><span>2h ago</span></p>
+    <p class="item__summary">Two lines max.</p>
+  </article>
+</main>
+```
+
+`is-read` goes on the `article` element when the item has been seen.
+
+Whether summaries are usable at all depends on what the feeds actually emit — many wire feeds ship description fields that are empty, truncated, or full of HTML and tracking markup. If summaries prove unreliable in practice, drop them and go headline + source + time; the layout degrades cleanly with no CSS changes. Whichever way that shakes out, any summary text must be inserted as `textContent`, never `innerHTML` — feed items are untrusted external content, and `innerHTML` would let a malicious or compromised feed run arbitrary script in the page.
