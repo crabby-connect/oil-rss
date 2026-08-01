@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oil Desk</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 1rem; max-width: 68ch; margin-inline: auto; }
+  .item { padding: 0.75rem 0; border-bottom: 1px solid #ddd; }
+  .item__headline { margin: 0; font-size: 1.0625rem; font-weight: 600; }
+  .item__headline a { color: inherit; }
+  .item__meta { margin: 0.25rem 0 0; font-size: 0.8125rem; color: #666; display: flex; gap: 0.5rem; }
+  .item__source { font-weight: 500; }
+  .item__summary { margin: 0.5rem 0 0; color: #555; font-size: 0.9375rem; }
+  .day-heading { margin: 1.5rem 0 0.5rem; font-size: 0.8125rem; font-weight: 600; text-transform: uppercase; color: #777; }
+  #feed-errors { font-size: 0.8125rem; color: #a33; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<div id="feed-errors"></div>
+<main class="feed" id="feed"></main>
+
+<script src="feeds.js"></script>
+<script>
+(function () {
+  const data = window.FEED_DATA || { fetchedAt: null, feeds: [], items: [] };
+
+  const failed = data.feeds.filter((f) => !f.ok);
+  if (failed.length) {
+    const errEl = document.getElementById('feed-errors');
+    errEl.textContent =
+      failed.length + ' of ' + data.feeds.length + ' feeds failed: ' +
+      failed.map((f) => f.name).join(', ');
+  }
+
+  function dayLabel(iso) {
+    const d = new Date(iso);
+    const now = new Date();
+    const startOf = (dt) => new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    const diffDays = Math.round((startOf(now) - startOf(d)) / 86400000);
+    if (diffDays === 0) return 'Today';
+    if (diffDays === 1) return 'Yesterday';
+    return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  }
+
+  const feedEl = document.getElementById('feed');
+  let lastDay = null;
+
+  for (const item of data.items) {
+    const label = dayLabel(item.date);
+    if (label !== lastDay) {
+      const heading = document.createElement('h2');
+      heading.className = 'day-heading';
+      heading.textContent = label;
+      feedEl.appendChild(heading);
+      lastDay = label;
+    }
+
+    const article = document.createElement('article');
+    article.className = 'item';
+
+    const h3 = document.createElement('h3');
+    h3.className = 'item__headline';
+    const a = document.createElement('a');
+    a.href = item.link;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = item.title;
+    h3.appendChild(a);
+    article.appendChild(h3);
+
+    const meta = document.createElement('p');
+    meta.className = 'item__meta';
+    const source = document.createElement('span');
+    source.className = 'item__source';
+    source.textContent = item.source;
+    const time = document.createElement('span');
+    time.textContent = new Date(item.date).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    meta.appendChild(source);
+    meta.appendChild(time);
+    article.appendChild(meta);
+
+    if (item.summary) {
+      const summary = document.createElement('p');
+      summary.className = 'item__summary';
+      summary.textContent = item.summary;
+      article.appendChild(summary);
+    }
+
+    feedEl.appendChild(article);
+  }
+})();
+</script>
+</body>
+</html>
