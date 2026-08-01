@@ -41,3 +41,39 @@ Never group by source. If source-based grouping is wanted, it should be a filter
 ## Typography
 
 Font stack: `system-ui, -apple-system, sans-serif` — no custom web fonts. Keeps the reader dependency-free and matches the "plainest thing that works" brief from the README; the OS's native UI font is legible by default and needs no loading step.
+
+## Restraint — what not to build
+
+Specific things that make hobby projects look amateurish, with the fix for each:
+
+- **Cards.** Every item in a bordered, rounded, drop-shadowed box. The number one tell. Adds ~40px of chrome per item, roughly halves how many headlines fit on a screen, and creates a shadow-and-border rhythm that competes with the text. **Instead:** whitespace plus a 1px hairline. No card, no shadow, no radius on list items.
+- **Gradients and glassmorphism.** Backdrop-blur headers, purple-to-blue gradients. Dated, and they fight the text. **Instead:** flat solid backgrounds.
+- **Theming it like the subject.** Black-and-gold oil palette, barrel or derrick icons, drilling metaphors. Literal industry theming reads as a template. The content is about oil; the interface should be about reading. **Instead:** neutral greys, one restrained accent.
+- **Animation.** Fade-in-on-scroll, staggered list entrances, hover lift transforms. On a list refreshed many times a day this becomes actively irritating within a week. **Instead:** no entrance animation at all. At most a 100ms colour transition on hover. Honour `prefers-reduced-motion`.
+- **Emoji as UI.** Reads instantly as unfinished.
+- **Multiple accent colours.** A different colour per source. **Instead:** one accent, full stop.
+- **Too many weights and sizes.** **Instead:** 3 sizes, 2 weights (400/600). Genuinely enough.
+- **Letter-spaced all-caps body text.** Fine for a tiny date heading, painful anywhere else.
+- **Density theatre.** Sparklines, unread-count badges everywhere, reading-time estimates, relative time down to the second.
+
+Features not to build: infinite scroll (breaks the have-I-seen-this instinct — paginate or cap the list instead), a settings panel, multi-column masonry, a built-in article reader, tag clouds, search-as-you-type over a few hundred items, service worker/offline support, virtualised scrolling. None earn their complexity at this scale.
+
+General test: if a feature exists to demonstrate skill rather than to help him read the news at 7am, cut it.
+
+## What is worth the effort — ranked
+
+Ranked by daily-use value per unit of effort.
+
+1. **Read/unread distinction.** Highest value by a wide margin. Without it a feed reader is unusable within days — you re-scan the same headlines every visit. It's the difference between a reader and a static list. Implementation: a `localStorage` set of seen item IDs (link URL or guid). Read = normal weight, muted colour, summary hidden. Unread = 600 weight, full colour, summary shown. Avoid a coloured dot as the *only* signal — colour as the sole channel fails for colourblind users. Weight plus colour together is robust.
+
+2. **Link affordance and hit target.** The entire headline must be the link, opening in a new tab (`target="_blank" rel="noopener"`). A headline that isn't clickable along its full length is a daily papercut. Style `:visited` — one of the few places the browser gives you persistent state for free. Underline on hover, not at rest; hundreds of resting underlines is visual mud.
+
+3. **Per-feed loading and error states.** This is where feed readers actually live: individual feeds fail constantly. One broken feed must never blank the page. Show whatever succeeded, and put a quiet single line at the top: "3 of 12 feeds failed — Reuters, Argus, Platts." No modal, no red banner, no toast. Skip skeleton screens; a plain "Loading…" is honest at this scale.
+
+4. **Responsive on a phone.** Almost free if the layout is one centred column from the start — single column *is* the mobile layout. Needs: viewport meta tag, 16px minimum tappable text, generous vertical padding, no horizontal overflow. Verified at 390px: no overflow, no media query needed. Do not build a separate mobile layout.
+
+5. **Keyboard navigation.** Genuinely useful but desktop-only and serves power users, so it ranks below the above. Follow the Google Reader convention that Feedly, Inoreader, FreshRSS, and Tiny Tiny RSS all inherited: `j` next, `k` previous, `o` or Enter open, `r` refresh. Do not invent your own keys. Worth it only once 1–4 are solid. Non-negotiable regardless: a visible `:focus-visible` outline. Never `outline: none`.
+
+6. **Empty states.** Real but low-frequency. One line of plain text. No illustration, no clever copy.
+
+**Decoration — skip:** per-source favicons, dark/light toggle, reading-time estimates, per-item share buttons, mark-all-read animations, unread count in `document.title`, sort/filter controls, infinite scroll.
