@@ -40,7 +40,43 @@ Never group by source. If source-based grouping is wanted, it should be a filter
 
 ## Typography
 
-Font stack: `system-ui, -apple-system, sans-serif` — no custom web fonts. Keeps the reader dependency-free and matches the "plainest thing that works" brief from the README; the OS's native UI font is legible by default and needs no loading step.
+Font stack: `system-ui, -apple-system, "Segoe UI", Roboto, Cantarell, "Helvetica Neue", Arial, sans-serif` — no custom web fonts. Keeps the reader dependency-free and matches the "plainest thing that works" brief from the README; the OS's native UI font is legible by default and needs no loading step.
+
+Sizes, weights, and line-heights per tier:
+
+| Tier | Size | Weight | Line-height |
+|---|---|---|---|
+| Headline | 1.0625rem | 600 | 1.35 |
+| Summary | 0.9375rem | 400 | 1.55 |
+| Meta (source/timestamp) | 0.8125rem | 400–500 | — |
+
+Sizes are in `rem`, not `px`, so browser zoom and the user's font-size settings are respected. Line-height is set per tier rather than once globally — a single global line-height is the most common amateur typography mistake, since a headline and a summary don't want the same one.
+
+Measures (line length): headline max 62ch, summary max 68ch — both inside the 45–75ch range typographic research converges on for comfortable reading.
+
+**Bug found in the browser:** setting a container `max-width` in `rem` *and* measures in `ch` on the same layout means the container silently wins and the `ch` values become dead code — the text never actually reaches its `ch` limit. Drive the container width from the measure variable itself, don't set both independently.
+
+## Colour
+
+Every value below was run through a WCAG contrast script, not eyeballed. Ratios are against the page background.
+
+**Light:** bg `#fbfbf9` · surface `#ffffff` · text `#1a1a18` (16.8:1) · muted `#5f5f5a` (6.2:1) · faint `#70706a` (4.8:1) · accent `#0b5c53` (7.6:1) · visited `#6b5f7a` (5.7:1) · border `#e4e4de`
+
+**Dark:** bg `#16171a` · surface `#1e1f23` · text `#e8e8e4` (14.6:1) · muted `#a0a099` (6.8:1) · faint `#8f8f88` (5.5:1) · accent `#5fd3c0` (9.9:1) · visited `#b9a8cc` (8.1:1) · border `#2c2e33`
+
+All text tiers clear WCAG AA (4.5:1) in both schemes, timestamps included. The first pass had `faint` at 3.35:1 — that's the large-text/UI-component tier, not good enough for 13px meta text. Muted text that's actually illegible is the single most common failure in hobby dark modes.
+
+Neither scheme uses pure black or white. Off-black `#16171a` avoids the halation effect pure `#000` causes for readers with astigmatism (roughly 1 in 3 people). Off-white `#fbfbf9` cuts glare on long sessions.
+
+The accent is a desaturated petroleum teal — one accent colour, used for links and focus states. Deliberately not oil-black-and-gold (see Restraint, below).
+
+## Dark mode mechanism
+
+1. Declare `color-scheme: light dark` on `:root`. The step people skip — without it you get a dark page with a glaring white scrollbar, because form controls and browser chrome don't follow the page's own theme.
+2. Define the palette as custom properties on `:root`, with light values as the default.
+3. Override *only* the custom property values inside `@media (prefers-color-scheme: dark)`. Never re-declare component rules per theme — that doubles the CSS and lets the two themes drift apart over time.
+
+Skip `light-dark()` — not widely supported until around November 2026. Skip a manual toggle entirely — respecting the OS setting is the whole job for a personal, single-user tool.
 
 ## Restraint — what not to build
 
